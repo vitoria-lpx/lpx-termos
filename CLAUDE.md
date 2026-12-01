@@ -77,7 +77,9 @@ Consequências:
 - **Migration vai para o banco antes do merge**, não só antes do deploy: o merge já publica o código que depende dela. Em 01/12/2026 o PR #10 (coluna `modelo`) publicou no merge; só não quebrou porque a coluna já tinha sido criada.
 - Depois de mesclar, conferir com `npx vercel ls lpx-termos --scope lpx-s-projects10` e `npx vercel inspect termos.lpxmarketing.com.br --scope lpx-s-projects10` para qual deploy o domínio aponta.
 
-**Previews quebram no build** (todos, pelo menos desde nov/2026): as 5 envs do projeto estão **só em Production**, e as rotas `/api/sign-*` criam o cliente Supabase no topo do módulo, então o build do preview falha com `supabaseUrl is required` ao coletar `/api/sign-cache-fixo`. Produção não é afetada. Não copiar as envs de produção para Preview sem decidir antes: um preview com elas grava no banco real e manda e-mail de verdade para Leo, Vitoria e a influenciadora.
+**Previews e envs.** As 5 envs do projeto estão **só em Production**, de propósito. Até 01/12/2026 todo preview quebrava no build (`supabaseUrl is required`) porque as rotas `/api/sign-*` criavam os clientes Supabase/Resend no topo do módulo; desde o PR #12 eles são criados dentro do `POST` (`getClients()`), o preview builda e, sem envs, **a assinatura responde 503 "Assinatura indisponível neste ambiente."** sem gravar nem enviar nada. Ao criar uma rota nova, manter esse padrão: cliente no topo do módulo volta a quebrar o preview. Não copiar as envs de produção para Preview sem decidir antes: um preview com elas grava no banco real e manda e-mail de verdade para Leo, Vitoria e a influenciadora.
+
+Os previews têm a proteção de login da Vercel ligada: `curl` direto devolve 401. Para testar, `npx vercel curl <url-do-preview> -- <opções do curl>` de dentro da pasta (sem `--scope`: tudo depois da URL vai para o curl). Na primeira vez ele cria um token de bypass da proteção no projeto (criado em 01/12/2026; revogável em Settings → Deployment Protection).
 
 Domínio: `termos.lpxmarketing.com.br` é um **registro A para `76.76.21.21` no Cloudflare, com o proxy DESLIGADO (DNS only, nuvem cinza)** — obrigatório para a Vercel emitir o SSL. `lpxmarketing.com.br` tem DNS no Cloudflare; `lpxmarketing.com` (e-mail da equipe) está no Google Domains.
 
@@ -86,3 +88,4 @@ Domínio: `termos.lpxmarketing.com.br` é um **registro A para `76.76.21.21` no 
 - Texto de contrato muda em PR separado, nos componentes `ContractLayout*`, e **mudança de cláusula comum precisa ser feita nos quatro**.
 - O `manual-boas-praticas.pdf` em `public/` é linkado em todos os contratos; trocar o arquivo muda o que as influenciadoras veem.
 - `tsconfig.tsbuildinfo` e `.next/` não devem ser commitados.
+- **Build local pode "passar" sem rodar** (visto em 01/12/2026): com os arquivos de `node_modules` só na nuvem do OneDrive, `npm run build` sai com código 0 sem imprimir nada, e `node node_modules/next/dist/bin/next build` acusa `UNKNOWN: unknown error, read`. Conferir se `.next/BUILD_ID` ganhou data nova antes de confiar no build; senão, validar pelo preview da Vercel ou marcar a pasta como "Sempre manter neste dispositivo".
