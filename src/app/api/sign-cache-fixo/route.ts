@@ -53,6 +53,7 @@ export async function POST(request: NextRequest) {
       email: email.trim(),
       ip,
       assinado_em: assinado_em.toISOString(),
+      modelo: "cache-fixo",
     });
 
     if (dbError) {
