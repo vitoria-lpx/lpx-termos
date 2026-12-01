@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { jsPDF } from "jspdf";
+import { notifyCrm } from "@/lib/crmSync";
 const TZ = "America/Sao_Paulo";
 function fmtData(d: Date) {
   const f = (opts: Intl.DateTimeFormatOptions) =>
@@ -77,6 +78,9 @@ export async function POST(request: NextRequest) {
       );
     }
     console.log("[Supabase] registro salvo com sucesso");
+
+    // Marca o contrato no CRM. Nunca falha a assinatura (ver src/lib/crmSync.ts).
+    await notifyCrm();
 
     const dataAssinatura = fmtData(assinado_em);
     const dataHoraCompleta = `${dataAssinatura} às ${fmtHora(assinado_em)}`;
