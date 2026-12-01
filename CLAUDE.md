@@ -51,11 +51,12 @@ Campos: nome completo, CPF (máscara), endereço completo e e-mail. A assinatura
 
 ## Banco (Supabase)
 
-Tabela `termos_assinados`: `id`, `nome`, `cpf`, `endereco`, `email`, `ip`, `assinado_em`. RLS ligada **sem policy**: só o service role grava (as rotas usam `SUPABASE_SERVICE_ROLE_KEY`). Consulta pelo painel (Table Editor).
+Tabela `termos_assinados`: `id`, `nome`, `cpf`, `endereco`, `email`, `ip`, `assinado_em`, `modelo`. RLS ligada **sem policy**: só o service role grava (as rotas usam `SUPABASE_SERVICE_ROLE_KEY`). Consulta pelo painel (Table Editor).
 
-- **O banco não registra qual modelo foi assinado.** Os quatro `route.ts` inserem exatamente as mesmas colunas. Hoje a única forma de saber o modelo é o **nome do PDF anexado** (`termo-lpx-<modelo>-<nome>.pdf`) no e-mail enviado; o **assunto é o mesmo nos quatro** ("Termo de Parceria Comercial assinado — <nome>"). Se precisar de relatório por modelo, é preciso acrescentar uma coluna e preenchê-la nos 4 arquivos.
+- **`modelo`** (desde 01/12/2026, migration `20261201_add_modelo.sql`): cada `route.ts` grava o nome da sua rota (`comissionado`, `comissionado-canfora`, `cache-fixo`, `permuta`), com `CHECK` nesses quatro valores. **Modelo novo precisa entrar no `CHECK`** (nova migration) além de gravar o valor na rota nova, senão o insert falha e a assinatura é recusada. Registros anteriores ficam com `modelo` nulo: para eles, o modelo só aparece no **nome do PDF anexado** (`termo-lpx-<modelo>-<nome>.pdf`) no e-mail enviado (o assunto é o mesmo nos quatro).
+- A coluna tem que existir no banco **antes** do deploy do código que a grava: erro no insert devolve 500 e bloqueia a assinatura.
 - O IP vem de `x-forwarded-for`/`x-real-ip` e é gravado como evidência da assinatura.
-- As migrations em `supabase/migrations/` são `20260602_create_termos_assinados.sql` e `20260602_add_endereco.sql`. **Pela ordem alfabética, o `add_endereco` vem antes do `create`**: aplicadas em ordem num banco novo, o `ALTER` falha. Aplicar o `create` primeiro. Não são aplicadas por comando automático.
+- As migrations em `supabase/migrations/` são `20260602_create_termos_assinados.sql`, `20260602_add_endereco.sql` e `20261201_add_modelo.sql`. **Pela ordem alfabética, o `add_endereco` vem antes do `create`**: aplicadas em ordem num banco novo, o `ALTER` falha. Aplicar o `create` primeiro. Não são aplicadas por comando automático.
 
 ## E-mail (Resend)
 
