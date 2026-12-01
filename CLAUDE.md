@@ -70,13 +70,14 @@ Falha no envio de e-mail **não derruba a assinatura**: o registro já foi grava
 
 ## Deploy e domínio
 
-Projeto Vercel `lpx-termos` (`prj_Hm7zaKsJbQAheq8HEhqwC2S6CIKm`), time `lpx-s-projects10`. **O push no GitHub não aciona deploy** (a anotação mais recente da Vitoria diz que a Git Integration não está ligada para este projeto): depois do merge, rodar de dentro da pasta:
+Projeto Vercel `lpx-termos` (`prj_Hm7zaKsJbQAheq8HEhqwC2S6CIKm`), time `lpx-s-projects10`. **A Git Integration está ligada** (confirmado em 01/12/2026; este arquivo dizia o contrário): **merge na `main` publica em produção sozinho**, e push em qualquer branch gera um preview. `npx vercel --prod` de dentro da pasta só é necessário para republicar sem merge.
 
-```sh
-npx vercel --prod
-```
+Consequências:
 
-O commit `7613048` ("trigger redeploy now that repo is public") mostra que já houve ajuste de deploy ligado à visibilidade do repo; se um push parecer publicar sozinho, confirme no painel antes de assumir.
+- **Migration vai para o banco antes do merge**, não só antes do deploy: o merge já publica o código que depende dela. Em 01/12/2026 o PR #10 (coluna `modelo`) publicou no merge; só não quebrou porque a coluna já tinha sido criada.
+- Depois de mesclar, conferir com `npx vercel ls lpx-termos --scope lpx-s-projects10` e `npx vercel inspect termos.lpxmarketing.com.br --scope lpx-s-projects10` para qual deploy o domínio aponta.
+
+**Previews quebram no build** (todos, pelo menos desde nov/2026): as 5 envs do projeto estão **só em Production**, e as rotas `/api/sign-*` criam o cliente Supabase no topo do módulo, então o build do preview falha com `supabaseUrl is required` ao coletar `/api/sign-cache-fixo`. Produção não é afetada. Não copiar as envs de produção para Preview sem decidir antes: um preview com elas grava no banco real e manda e-mail de verdade para Leo, Vitoria e a influenciadora.
 
 Domínio: `termos.lpxmarketing.com.br` é um **registro A para `76.76.21.21` no Cloudflare, com o proxy DESLIGADO (DNS only, nuvem cinza)** — obrigatório para a Vercel emitir o SSL. `lpxmarketing.com.br` tem DNS no Cloudflare; `lpxmarketing.com` (e-mail da equipe) está no Google Domains.
 
