@@ -14,15 +14,28 @@ function fmtHora(d: Date) {
   }).format(d);
 }
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
-
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Criados na hora da assinatura, e não ao carregar o módulo: o build do preview
+// não tem essas envs e quebrava com "supabaseUrl is required". Sem elas, a rota
+// responde 503 e nada é gravado nem enviado.
+function getClients() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return null;
+  return { supabase: createClient(url, key), resend: new Resend(process.env.RESEND_API_KEY) };
+}
 
 export async function POST(request: NextRequest) {
   try {
+    const clients = getClients();
+    if (!clients) {
+      console.error("[Config] NEXT_PUBLIC_SUPABASE_URL ou SUPABASE_SERVICE_ROLE_KEY ausente");
+      return NextResponse.json(
+        { error: "Assinatura indisponível neste ambiente." },
+        { status: 503 }
+      );
+    }
+    const { supabase, resend } = clients;
+
     const body = await request.json();
     const { nome, cpf, endereco, email, assinatura } = body as {
       nome?: string;
